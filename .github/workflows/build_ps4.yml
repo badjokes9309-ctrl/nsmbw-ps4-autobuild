@@ -1,33 +1,7 @@
-name: Build NSMBW PS4 PKG
-on: [workflow_dispatch, push]
+name: Runner Test
+on: [workflow_dispatch]
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  ping:
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - name: Clone NSMBW Source & Setup OpenOrbis
-        run: |
-          sudo apt-get update && sudo apt-get install -y cmake ninja-build clang lld wget unzip libicu-dev git
-          git clone --depth 1 -b switch "https://github.com/timschneeb/nsmbw-nx.git" src_upstream
-          cp -rn src_upstream/* . || true
-          mkdir -p $HOME/OpenOrbis $HOME/PkgTool
-          wget -q "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/OpenOrbis-PS4-Toolchain-v0.5.4.zip" -O oo.zip && unzip -q oo.zip -d $HOME/OpenOrbis && chmod +x $HOME/OpenOrbis/bin/linux/*
-          wget -q "https://github.com/OpenOrbis/LibOrbisPkg/releases/download/v0.2/PkgTool.Core-Linux.zip" -O pt.zip && unzip -q pt.zip -d $HOME/PkgTool && chmod +x $HOME/PkgTool/* || true
-      - name: Build PS4 ELF
-        run: export OO_PS4_TOOLCHAIN=$HOME/OpenOrbis && cmake -S . -B build -G Ninja && cmake --build build -j$(nproc)
-      - name: Make eboot.bin and PKG
-        run: |
-          export OO_PS4_TOOLCHAIN=$HOME/OpenOrbis
-          mkdir -p pkg/sce_sys pkg/sce_module && cp pkg_template/sce_sys/* pkg/sce_sys/
-          cp $OO_PS4_TOOLCHAIN/lib/libc.prx $OO_PS4_TOOLCHAIN/lib/libSceFios2.prx pkg/sce_module/ || true
-          $OO_PS4_TOOLCHAIN/bin/linux/create-fself -in build/nsmbw_ps4.elf -out pkg/eboot.bin
-          cd pkg && FILES=$(find . -type f | sed 's|^./||' | tr '\n' ' ')
-          $OO_PS4_TOOLCHAIN/bin/linux/create-gp4 -out ../nsmbw.gp4 -content-id=IV0000-NSMBW0001_00-NSUPERMARIOWII00 -files "$FILES" && cd ..
-          DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 $HOME/PkgTool/PkgTool.Core pkg nsmbw.gp4 . || true
-      - uses: actions/upload-artifact@v4
-        with:
-          name: NSMBW-PS4-PKG
-          path: |
-            *.pkg
-            pkg/eboot.bin
-            nsmbw.gp4
+      - run: echo "Runner is active!"
